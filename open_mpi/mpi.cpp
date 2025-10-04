@@ -186,22 +186,6 @@ int main(int argc,char*argv[]){
         
         MPI_Gatherv(nullptr, 0, MPI_UNSIGNED_CHAR, final_recv, recv_cnt.data(), displs.data(), MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
         
-        // last = 1;
-        // for(int i=1; i<comm_sz; i++){
-        //     int core_rows_count = num_of_rows + (i <= remainder ? 1 : 0);
-        //     int start_row = last;
-        //     int count = core_rows_count * img.w;
-        //     std::vector<unsigned char> worker_res_buf(count);
-        //     MPI_Recv(worker_res_buf.data(), count, MPI_UNSIGNED_CHAR, i, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-            
-        //     for (int y = 0; y < core_rows_count; y++) {
-        //         for (int x = 0; x < img.w; x++) {
-        //             int y_final = start_row + y;
-        //             final_img.at(x, y_final) = worker_res_buf[y * img.w + x];
-        //         }
-        //     }
-        //     last += core_rows_count;
-        // }
         auto t3 = std::chrono::high_resolution_clock::now();
         auto t4 = std::chrono::high_resolution_clock::now();
         saveJPG(final_img, outputFile);
