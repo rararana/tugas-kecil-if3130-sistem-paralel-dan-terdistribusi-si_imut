@@ -1,17 +1,15 @@
 # Parallelization Report — Sobel Edge Detection with OpenMPI
 
 ## Team Information
-- **Team ID:**  
-- **Class:**  
+- **Team ID:**  9
+- **Class:**  K-01
 
 ### Members
 | Name      | Student ID |
 |-----------|------------|
-| Name 1    | ID1        |
-| Name 2    | ID2        |
-| Name 3    | ID3        |
-| ...       | ...        |
-
+| Ranashahira Reztaputri    | 13523007        |
+| Adinda Putri    | 13523071        |
+| Heleni Gratia M T    | 13523107        |
 
 
 ## List of Contents
@@ -33,6 +31,8 @@
 ## 1. Introduction
 Provide a short description of the purpose of this assignment, the Sobel edge detection algorithm in the given code, and the goal of applying OpenMPI parallelization.
 
+Tujuan dari tugas ini adalah mempelajari pembagian task sehingga bisa dikerjakan secara parallel dan bisa didistribusikan antar mesin supaya pengerjaan task menjadi lebih efisien dan tidak harus menghabiskan waktu untuk menunggu task lain. Dalam tugas ini, parallelisasi dan distribusi diterapkan pada algoritma Sobel yang digunakan untuk mendeteksi edge dari gambar dengan memanfaatkan matriks konvolusi 3x3 untuk pendeteksi perubahan nilai pada piksel. Gradien kemudian dihitung untuk mengetahui magnitudo gradien yang kemudian dimanfaatkan untuk menghasilkan nilai piksel output berdasarkan mode operasi (gradient magnitude, binary threshold, multi-level threshold).
+
 
 
 ## 2. Theory: Parallelizable Operations
@@ -42,10 +42,15 @@ Examples:
 - Gradient magnitude and thresholding can also be computed in parallel since each pixel is independent.  
 - Image I/O is not parallelized as it does not benefit significantly from MPI.  
 
+- Operasi perkalian tiap piksel dengan matriks konvolusi untuk menghasilkan sx dan sy bisa diparalelisasi karena perkalian dilakukan per piksel sehingga bisa dibagi sebagai task dan dikerjakan sekaligus oleh banyak process karena tidak bergantung ke satu sama lain.
+- Perhitungan magnitudo gradien dan threshold juga dapat dilakukan secara paralel karena dapat dihitung tiap piksel tanpa harus bergantung pada informasi dari piksel lain.
+
 
 ## 3. Code Changes and Implementation
 ### 3.1 Parallelization Strategy
 Describe how the workload is divided among MPI processes (e.g., row-wise distribution, block distribution). Mention how many processes you tested.
+
+Pada serial, satu process mengolah semua piksel dari satu gambar dengan menggunakan algoritma pada fungsi sobel. Tetapi, fungsi sobel melakukan perhitungan per piksel tanpa memerlukan informasi dari piksel lain. Pada nested loop juga piksel yang diproses sesuai dengan w dan h dari gambar. Maka dari itu, untuk pemrosesan gambar dapat dipecah lagi. Dalam program ini, kami menggunakan pemecahan piksel gambar berdasarkan baris. Baris piksel gambar akan dibagi rata berdasarkan jumlah worker (jumlah process-1). Lalu tiap worker akan menerapkan algoritma sobel pada baris piksel yang didapat dan akan mengirimkannya ke master. Paralelisasi ini sudah dicoba pada 2 dan 4 process.
 
 ### 3.2 Code Modifications
 Document the changes you made to the code. Use **before vs after** snippets and provide explanations.
@@ -95,19 +100,19 @@ Example (replace with actual images):
 #### Serial Version
 | Image Name | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-----------------|-----------------------|------------------|-----------------|
-| image1.jpg |                 |                       |                  |                 |
-| image2.jpg |                 |                       |                  |                 |
-| image3.jpg |                 |                       |                  |                 |
+| birds.jpg |         87        |          22           |       6        |       115      |
+| snake.jpg |       23        |         251          |       24       |       298       |
+| view.jpg |        40       |          631          |       44         |       715        |
 
 #### Parallel Version
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-------------|-----------------|-----------------------|------------------|-----------------|
-| image1.jpg | 2           |                 |                       |                  |                 |
-| image1.jpg | 4           |                 |                       |                  |                 |
-| image1.jpg | 8           |                 |                       |                  |                 |
-| image2.jpg | 2           |                 |                       |                  |                 |
-| image2.jpg | 4           |                 |                       |                  |                 |
-| image2.jpg | 8           |                 |                       |                  |                 |
+| birds.jpg | 2           |       24       |          27          |        11       |        62       |
+| birds.jpg | 4           |       10        |         12          |       4        |       26        |
+| birds.jpg | 8           |                 |                       |                  |                 |
+| snake.jpg | 2           |       46       |          304          |       35        |       385       |
+| snake.jpg | 4           |       24        |          119          |       31         |       174       |
+| snake.jpg | 8           |                 |                       |                  |                 |
 
 
 
