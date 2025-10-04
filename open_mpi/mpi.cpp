@@ -165,23 +165,43 @@ int main(int argc,char*argv[]){
             MPI_Send(send_buf, count, MPI_UNSIGNED_CHAR, i, 0, MPI_COMM_WORLD);
             last = end_row + 1;
         }
-        
-        last = 1;
-        for(int i=1; i<comm_sz; i++){
-            int core_rows_count = num_of_rows + (i <= remainder ? 1 : 0);
-            int start_row = last;
-            int count = core_rows_count * img.w;
-            std::vector<unsigned char> worker_res_buf(count);
-            MPI_Recv(worker_res_buf.data(), count, MPI_UNSIGNED_CHAR, i, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-            
-            for (int y = 0; y < core_rows_count; y++) {
-                for (int x = 0; x < img.w; x++) {
-                    int y_final = start_row + y;
-                    final_img.at(x, y_final) = worker_res_buf[y * img.w + x];
-                }
+
+        std::vector<int> recv_cnt(comm_sz);
+        std::vector<int> displs(comm_sz);
+        int curr_displs = 0;
+
+        for(int i=0; i<comm_sz; i++){
+            if (i == 0) {
+                recv_cnt[i] = 0;
+                displs[i] = 0;
+            } else {
+                int core_rows_count = num_of_rows + (i <= remainder ? 1 : 0);
+                recv_cnt[i] = core_rows_count * img.w;
+                displs[i] = curr_displs;
+                curr_displs += recv_cnt[i];
             }
-            last += core_rows_count;
         }
+
+        unsigned char* final_recv = &final_img.at(0, 1);
+        
+        MPI_Gatherv(nullptr, 0, MPI_UNSIGNED_CHAR, final_recv, recv_cnt.data(), displs.data(), MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+        
+        // last = 1;
+        // for(int i=1; i<comm_sz; i++){
+        //     int core_rows_count = num_of_rows + (i <= remainder ? 1 : 0);
+        //     int start_row = last;
+        //     int count = core_rows_count * img.w;
+        //     std::vector<unsigned char> worker_res_buf(count);
+        //     MPI_Recv(worker_res_buf.data(), count, MPI_UNSIGNED_CHAR, i, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+            
+        //     for (int y = 0; y < core_rows_count; y++) {
+        //         for (int x = 0; x < img.w; x++) {
+        //             int y_final = start_row + y;
+        //             final_img.at(x, y_final) = worker_res_buf[y * img.w + x];
+        //         }
+        //     }
+        //     last += core_rows_count;
+        // }
         auto t3 = std::chrono::high_resolution_clock::now();
         auto t4 = std::chrono::high_resolution_clock::now();
         saveJPG(final_img, outputFile);
@@ -225,7 +245,9 @@ int main(int argc,char*argv[]){
         };
         Image res = sobel(img_send, mode, thresholds);
         unsigned char* send_ptr = &res.at(0, 1);
-        MPI_Send(send_ptr, (res.h-2)*res.w, MPI_UNSIGNED_CHAR, 0, 0, MPI_COMM_WORLD);
+        int send_count = (res.h - 2) * res.w;
+        MPI_Gatherv(send_ptr, send_count, MPI_UNSIGNED_CHAR, nullptr, nullptr, nullptr, MPI_UNSIGNED_CHAR, 0, MPI_COMM_WORLD);
+        std::cout << "Rank " << my_rank << " completed." "\n";
     }
     
     MPI_Finalize();
