@@ -22,9 +22,8 @@
    - [Speedup and Efficiency](#43-speedup-and-efficiency)  
 5. [Discussion](#5-discussion)  
 6. [Conclusion](#6-conclusion)  
-7. [Additional Notes (Optional)](#7-additional-notes-optional)  
-8. [References](#8-references)  
-9. [How to Run](#9-how-to-run)  
+7. [References](#7-references)  
+8. [How to Run](#8-how-to-run)  
 
 
 
@@ -91,41 +90,45 @@ Example (replace with actual images):
 
 | Input Image | Serial Output | Parallel Output |
 |-------------|---------------|-----------------|
-| ![input](path/to/input.jpg) | ![serial](path/to/serial_output.jpg) | ![parallel](path/to/parallel_output.jpg) |
+| ![input](../test_cases/snake.jpg) | ![serial](https://github.com/user-attachments/assets/adced94e-3627-4b1f-bc69-3dddd3c6e1ab) | ![parallel](https://github.com/user-attachments/assets/5213ab4f-3fbc-4226-b962-5211945151c3) |
 
 
 
 ### 4.2 Performance Comparison
+Perbandingan di sini menggunakan n = 4 (3 thresholds).
 
 #### Serial Version
 | Image Name | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-----------------|-----------------------|------------------|-----------------|
-| birds.jpg |         87        |          22           |       6        |       115      |
-| snake.jpg |       23        |         251          |       24       |       298       |
-| view.jpg |        40       |          631          |       44         |       715        |
+| birds.jpg |         6        |          23           |       2        |       31      |
+| snake.jpg |       26        |         257          |       32       |       315       |
+| view.jpg |        46       |          577          |       55         |       678        |
 
 #### Parallel Version
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-------------|-----------------|-----------------------|------------------|-----------------|
-| birds.jpg | 2           |       24       |          27          |        11       |        62       |
-| birds.jpg | 4           |       10        |         12          |       4        |       26        |
-| birds.jpg | 8           |       9       |           9          |        3       |         21       |
-| snake.jpg | 2           |       46       |          304          |       35        |       385       |
-| snake.jpg | 4           |       24        |          119          |       31         |       174       |
-| snake.jpg | 8           |        32        |           65         |       27       |       124       |
+| birds.jpg | 2           |       8       |          24         |        4       |        36       |
+| birds.jpg | 4           |       8        |         12          |       3        |       23        |
+| birds.jpg | 8           |       9       |           5          |        3       |         17       |
+| snake.jpg | 2           |       24       |          284          |       29        |       337      |
+| snake.jpg | 4           |       28        |          110          |       30         |       168       |
+| snake.jpg | 8           |        29        |           61         |       36       |       126       |
 
 
 
 ### 4.3 Speedup and Efficiency
-- **Speedup** = Serial Time / Parallel Time  
-- **Efficiency** = Speedup / Number of Processes  
+Untuk perhitungan ini digunakan versi paralel dengan 8 cores dan data dari gambar snake.jpg
+- **Speedup** = 315 / 126 = 2.5
+- **Efficiency** = 2.5 / 8 = 0.3125 = 31.25%
 
 
 
 ## 5. Discussion
 - What worked well in your parallelization approach?  
 - What challenges did you face (data distribution, communication, synchronization)?  
-- Did you notice any overhead, and how did it affect performance?  
+- Did you notice any overhead, and how did it affect performance?
+
+Pendekatan paralelisasi dapat menghasilkan image yang sama dengan versi serial. Tentunya hal ini sesuai dengan keinginan karena mampu menghasilkan sesuatu yang sama dengan waktu lebih sedikiti. Namun, untuk membuat paralelisasi, perlu diketahui bagaimana cara mendistribusikan data (dalam kasus ini data piksel gambar) ke beberapa worker dan bagaimana cara master dan worker-worker tersebut berkomunikasi. Jika diperhatikan pada performansi versi paralel, dari 2 core ke 4 core peningkatan performanya signifikan jika dibandingkan pengingkatan performa dari 4 core ke 8 core. Ini dapat disebabkan oleh overhead yang semakin besar seiring bertambahnya jumlah core. Overhead ini berasal dari komunikasi dan distribusi antara worker dengan master dengan menggunakan MPI_Bcast, MPI_Send, MPI_Recv, serta MPI_Gatherv.
 
 
 
@@ -135,19 +138,30 @@ Summarize your findings:
 - Did it improve performance significantly?  
 - Any tradeoffs between computation speed and communication overhead?  
 
+Paralelisasi mampu mengurangi waktu pemrosesan sebesar 2.5 kali lebih cepat. Berdasarkan perhitungan, paralelisasi juga memiliki efisiensi sebesar 31.25%. Ini membuktikan bahwa paralelisasi efektif. Seiring bertambahnya jumlah core, kecepatan komputasi semakin meningkat, tetapi communication overhead juga akan semakin besar yang berasal komunikasi antar proses sehingga terdapat kemungkinan coommunication overhead akan melebihi kecepatan komputasi sehingga paralelisasi tidak menjadi efisien. Namun, untuk kasus gambar berukuran besar, komputasi lebih banyak dilakukan sehingga kemungkinan communication overhead lebih besar daripada komputasi akan semakin kecil sehingga paralelisasi akan lebih efisien.
 
 
-## 7. Additional Notes (Optional)
-- Suggestions for further improvement (e.g., using hybrid MPI + OpenMP).  
-- Observations for different input sizes (small vs large images).  
-- Any optimizations beyond the basic parallelization.  
-
-
-
-## 8. References
+## 7. References
 List any references you used (books, lecture notes, research papers, or online sources).
 
+Slide IF3230 - Paralel Programming Model: Distributed Memory
+HPC Tutorials - Message Passing Interfaces (MPI), https://hpc-tutorials.llnl.gov/mpi/
+MPICH - MPI Docs, https://www.mpich.org/static/docs/v3.1/www3/
 
+## 8. How to Run
+1. Kompilasi kode paralel (mpi.cpp)
+```bash
+mpic++ mpi.cpp -o mpi`pkg-config --cflags --libs opencv4`
+```
+2. Jalankan executable file
+```bash
+mpirun -n p ./mpi n input.jpg output.jpg  > output.txt
+```
 
-## 9. How to Run
-How to run the programs (compiling and running process must atleast)
+Jika menggunakan hostfile, maka jalankan executable file dengan cara berikut
+```bash
+mpirun --hostfile hostfile ./mpi n input.jpg output.jpg  > output.txt
+````
+n = jumlah threshold-1 untuk menentukan masuk mode 0, 1, atau 2
+p = jumlah core/process
+Untuk hostfile, masukkan ip address semua host yang menjadi process ke dalam hostfile
