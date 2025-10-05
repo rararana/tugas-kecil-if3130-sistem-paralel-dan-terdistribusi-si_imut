@@ -1,0 +1,14 @@
+Rank 1 completed.
+Rank 3 completed.
+Rank 2 completed.
+================ Sobel Edge Detection ================
+Program Type : Parallel
+------------------------------------------------------
+Mode         : 2
+Threshold(s) : 63 127 191 
+------------------------------------------------------
+Timing (ms)
+  Input        : 121
+  Processing   : 120
+  Output       : 36
+======================================================
