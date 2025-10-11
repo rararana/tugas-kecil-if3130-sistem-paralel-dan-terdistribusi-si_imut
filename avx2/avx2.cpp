@@ -58,16 +58,16 @@ Image sobelAVX2(const Image &in, int mode, const std::vector<int> &thresholds) {
                     __m256 gx = _mm256_set1_ps((float)Gx[ky + 1][kx + 1]);
                     __m256 gy = _mm256_set1_ps((float)Gy[ky + 1][kx + 1]);
 
-                    sx = _mm256_fmadd_ps(px, gx, sx); // sx += px * gx
-                    sy = _mm256_fmadd_ps(px, gy, sy); // sy += px * gy
+                    sx = _mm256_add_ps(_mm256_mul_ps(px, gx), sx); // sx += px * gx
+                    sy = _mm256_add_ps(_mm256_mul_ps(px, gy), sy); // sy += px * gy
                 }
             }
 
             // g = sqrt(sx*sx + sy*sy)
             __m256 sx2 = _mm256_mul_ps(sx, sx);
             __m256 sy2 = _mm256_mul_ps(sy, sy);
-            __m256 g = _mm256_sqrt_ps(sum);
             __m256 sum = _mm256_add_ps(sx2, sy2);
+            __m256 g = _mm256_sqrt_ps(sum);
             __m256 maxVal = _mm256_set1_ps(255.0f);
             g = _mm256_min_ps(g, maxVal);
 
