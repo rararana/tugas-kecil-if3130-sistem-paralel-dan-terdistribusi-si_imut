@@ -9,7 +9,7 @@
 |-----------|------------|
 | Ranashahira Reztaputri   |  13523007      |
 | Adinda Putri    | 13523071    |
-| Heleni Gratia M Tampubolon    | 13523107    |
+| Heleni Gratia M T    | 13523107    |
 
 
 
@@ -23,8 +23,8 @@
    - [Speedup and Efficiency](#43-speedup-and-efficiency)  
 5. [Discussion](#5-discussion)  
 6. [Conclusion](#6-conclusion)  
-7. [References](#8-references)  
-8. [How to Run](#9-how-to-run)  
+7. [References](#7-references)  
+8. [How to Run](#8-how-to-run)  
 
 
 
@@ -89,6 +89,7 @@ Example (replace with actual images):
 
 
 ### 4.2 Performance Comparison
+The comparison here uses n = 4 (3 thresholds).
 
 #### Serial Version
 | Image Name | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
@@ -100,14 +101,15 @@ Example (replace with actual images):
 #### Parallel Version
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-------------|-----------------|-----------------------|------------------|-----------------|
-| birds.jpg | 1           |                 |                       |                  |                 |
-| snake.jpg | 1           |                 |                       |                  |                 |
+| birds.jpg | 1           |      7      |          24          |       37       |      68        |
+| snake.jpg | 1           |       33       |         300          |       38        |      371       |
 
 
 
 ### 4.3 Speedup and Efficiency
-- **Speedup** = Serial Time / Parallel Time  
-- **Efficiency** = Speedup / Number of Processes  
+For this calculation we used the parallel version with 1 core and data from the image snake.jpg
+- **Speedup** = 374 / 371 = 1.008  
+- **Efficiency** = 1.008 / 1 = 10.08% 
 
 
 
