@@ -1,16 +1,15 @@
 # Parallelization Report — Sobel Edge Detection with AVX2
 
 ## Team Information
-- **Team ID:**  
-- **Class:**  
+- **Team ID:**  9
+- **Class:**  K-01
 
 ### Members
 | Name      | Student ID |
 |-----------|------------|
-| Name 1    | ID1        |
-| Name 2    | ID2        |
-| Name 3    | ID3        |
-| ...       | ...        |
+| Ranashahira Reztaputri   |  13523007      |
+| Adinda Putri    | 13523071    |
+| Heleni Gratia M Tampubolon    | 13523107    |
 
 
 
@@ -24,9 +23,8 @@
    - [Speedup and Efficiency](#43-speedup-and-efficiency)  
 5. [Discussion](#5-discussion)  
 6. [Conclusion](#6-conclusion)  
-7. [Additional Notes (Optional)](#7-additional-notes-optional)  
-8. [References](#8-references)  
-9. [How to Run](#9-how-to-run)  
+7. [References](#8-references)  
+8. [How to Run](#9-how-to-run)  
 
 
 
@@ -95,19 +93,15 @@ Example (replace with actual images):
 #### Serial Version
 | Image Name | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-----------------|-----------------------|------------------|-----------------|
-| image1.jpg |                 |                       |                  |                 |
-| image2.jpg |                 |                       |                  |                 |
-| image3.jpg |                 |                       |                  |                 |
+| birds.jpg |       12      |          29         |       5         |      46       |
+| snake.jpg |      31        |       314         |       29       |      374       |
+| view.jpg |       50        |        673        |       46       |       769       |
 
 #### Parallel Version
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-------------|-----------------|-----------------------|------------------|-----------------|
-| image1.jpg | 2           |                 |                       |                  |                 |
-| image1.jpg | 4           |                 |                       |                  |                 |
-| image1.jpg | 8           |                 |                       |                  |                 |
-| image2.jpg | 2           |                 |                       |                  |                 |
-| image2.jpg | 4           |                 |                       |                  |                 |
-| image2.jpg | 8           |                 |                       |                  |                 |
+| birds.jpg | 1           |                 |                       |                  |                 |
+| snake.jpg | 1           |                 |                       |                  |                 |
 
 
 
@@ -132,14 +126,7 @@ Summarize your findings:
 
 
 
-## 7. Additional Notes (Optional)
-- Suggestions for further improvement (e.g., using hybrid MPI + OpenMP).  
-- Observations for different input sizes (small vs large images).  
-- Any optimizations beyond the basic parallelization.  
-
-
-
-## 8. References
+## 7. References
 List any references you used (books, lecture notes, research papers, or online sources).
 
 
