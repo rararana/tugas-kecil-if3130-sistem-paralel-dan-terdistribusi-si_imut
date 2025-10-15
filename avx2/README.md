@@ -101,22 +101,24 @@ The comparison here uses n = 4 (3 thresholds).
 #### Parallel Version
 | Image Name | Core Number | Input Time (ms) | Processing Time (ms) | Output Time (ms) | Total Time (ms) |
 |------------|-------------|-----------------|-----------------------|------------------|-----------------|
-| birds.jpg | 1           |      7      |          24          |       37       |      68        |
-| snake.jpg | 1           |       33       |         300          |       38        |      371       |
+| birds.jpg | 1           |      7      |          24          |       1       |      31        |
+| snake.jpg | 1           |       23       |         262          |       25        |      310       |
 
 
 
 ### 4.3 Speedup and Efficiency
 For this calculation we used the parallel version with 1 core and data from the image snake.jpg
-- **Speedup** = 374 / 371 = 1.008  
-- **Efficiency** = 1.008 / 1 = 10.08% 
+- **Speedup** = 374 / 310 = 1.2 
+- **Efficiency** = 1.2 / 1 = 1.2 = 12% 
 
 
 
 ## 5. Discussion
 - What worked well in your parallelization approach?  
 - What challenges did you face (data distribution, communication, synchronization)?  
-- Did you notice any overhead, and how did it affect performance?  
+- Did you notice any overhead, and how did it affect performance?
+
+Pemrosesan pada algoritma sobel bekerja piksel per piksel sehingga independen yang menyebabkan bisa dilakukan paralelisasi. Penggunaan vektorisasi memungkinkan dilakukannya operasi float pada 8 piksel dalam satu intruksi. Hal tersebut mempercepat pemrosesan gambar dibandingkan menggunakan for loop biasa. Tantangan yang dihadapi adalah membagi piksel gambar. Panjang vektor yang digunakan adalah 8, karena AVX2 menggunakan register 256-bit dan pemrosesan menggunakan tipe data float yang berukuran 32-bit sehingga dalam register AVX2 dapat memuat 8 buah nilai float. Masalah muncul pada baris piksel yang berukuran bukan kelipatan 8 sehingga erdapat piksel sisa yang harus ditangani dengan pemrosesan skalar. Terdapat overhead pada pengumpulan 8 piksel gambar dan penyimpanan 8 float hasil perhitungan, tetapi overhead ini cukup kecil sehingga tidak terlalu mengurangi performa.
 
 
 
@@ -124,14 +126,23 @@ For this calculation we used the parallel version with 1 core and data from the 
 Summarize your findings:  
 - Was parallelization effective?  
 - Did it improve performance significantly?  
-- Any tradeoffs between computation speed and communication overhead?  
-
+- Any tradeoffs between computation speed and communication overhead?
+- 
+Paralelisasi menggunakan AVX2 memiliki speedup sebesar 1.2 yang menunjukkan bahwa waktu pemrosesan dapat dikurangi sebesar 1.2 kali. Selain itu, paralelisasi dengan AVX2 juga memiliki efisiensi sebesar 12%. Hal ini membuktikan bahwa paralelisasi dengan AVX2 terbukti efektif. Performa dari pemrosesan juga meningkat cukup signifikan walaupun tidak se-signifikan penggunaan Open-MPI maupun Open-MP yang dapat memanfaatkan beberapa core. Tidak ada tradeoff besar antara kecepatan komputasi dengan overhead komunikasi karena overhead yang signifikan bukan berasal dari komunikasi, tetapi berasal dari pengumpulan dan penyimpanan.
 
 
 ## 7. References
-List any references you used (books, lecture notes, research papers, or online sources).
+IF3130 Slide - Shared Address Space Model – Vectorization<br>
+const.me - SIMD for C++ Developers © 2019-2021 Konstantin
 
 
-
-## 9. How to Run
-How to run the programs (compiling and running process must atleast)
+## 8. How to Run
+1. Compile the parallel code (avx2.cpp)
+```bash
+g++ -mavx2 avx2.cpp -o avx2 `pkg-config --cflags --libs opencv4`
+```
+2. Run the executable
+```bash
+./avx2 n input.jpg output.jpg > output.txt
+```
+n = number of thresholds - 1, which determines whether the program runs in mode 0, 1, or 2.
