@@ -1,0 +1,12 @@
+================ Sobel Edge Detection (Using CUDA) ================
+Program Type : CUDA
+------------------------------------------------------
+Mode         : 2
+Threshold(s) : 63 127 191 
+------------------------------------------------------
+Timing (ms)
+  Input      : 20
+  Processing (Total Dengan Overhead): 114
+  Processing (Proses di Kernel)      : 0.190464
+  Output     : 12
+======================================================
