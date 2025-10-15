@@ -114,21 +114,12 @@ For this calculation we used the parallel version with 1 core and data from the 
 
 
 ## 5. Discussion
-- What worked well in your parallelization approach?  
-- What challenges did you face (data distribution, communication, synchronization)?  
-- Did you notice any overhead, and how did it affect performance?
-
-Pemrosesan pada algoritma sobel bekerja piksel per piksel sehingga independen yang menyebabkan bisa dilakukan paralelisasi. Penggunaan vektorisasi memungkinkan dilakukannya operasi float pada 8 piksel dalam satu intruksi. Hal tersebut mempercepat pemrosesan gambar dibandingkan menggunakan for loop biasa. Tantangan yang dihadapi adalah membagi piksel gambar. Panjang vektor yang digunakan adalah 8, karena AVX2 menggunakan register 256-bit dan pemrosesan menggunakan tipe data float yang berukuran 32-bit sehingga dalam register AVX2 dapat memuat 8 buah nilai float. Masalah muncul pada baris piksel yang berukuran bukan kelipatan 8 sehingga erdapat piksel sisa yang harus ditangani dengan pemrosesan skalar. Terdapat overhead pada pengumpulan 8 piksel gambar dan penyimpanan 8 float hasil perhitungan, tetapi overhead ini cukup kecil sehingga tidak terlalu mengurangi performa.
+The Sobel algorithm processes images pixel by pixel, making the operations independent and therefore suitable for parallelization. Vectorization allows performing floating-point operations on 8 pixels in a single instruction, which accelerates image processing compared to using a conventional for-loop. A challenge in this approach is dividing the image pixels correctly. The vector length is 8 because AVX2 uses 256-bit registers, and processing is done using 32-bit floating-point data, so a single AVX2 register can hold 8 float values. A problem arises with image rows whose lengths are not multiples of 8, leaving remaining pixels that must be handled using scalar processing. There is some overhead in loading 8 image pixels and storing 8 float results, but this overhead is small and does not significantly reduce performance.
 
 
 
 ## 6. Conclusion
-Summarize your findings:  
-- Was parallelization effective?  
-- Did it improve performance significantly?  
-- Any tradeoffs between computation speed and communication overhead?
-- 
-Paralelisasi menggunakan AVX2 memiliki speedup sebesar 1.2 yang menunjukkan bahwa waktu pemrosesan dapat dikurangi sebesar 1.2 kali. Selain itu, paralelisasi dengan AVX2 juga memiliki efisiensi sebesar 12%. Hal ini membuktikan bahwa paralelisasi dengan AVX2 terbukti efektif. Performa dari pemrosesan juga meningkat cukup signifikan walaupun tidak se-signifikan penggunaan Open-MPI maupun Open-MP yang dapat memanfaatkan beberapa core. Tidak ada tradeoff besar antara kecepatan komputasi dengan overhead komunikasi karena overhead yang signifikan bukan berasal dari komunikasi, tetapi berasal dari pengumpulan dan penyimpanan.
+Parallelization using AVX2 achieves a speedup of 1.2, indicating that the processing time can be reduced by a factor of 1.2. In addition, AVX2 parallelization has an efficiency of 12%, demonstrating that it is indeed effective. The performance improvement is noticeable, although not as significant as when using Open-MPI or OpenMP, which can leverage multiple cores. There is no major trade-off between computation speed and communication overhead, as the primary overhead does not come from communication but from loading and storing data.
 
 
 ## 7. References
