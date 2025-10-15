@@ -34,15 +34,15 @@ void saveJPG(const Image &img, const std::string &f) {
 }
 
 // implementasi algorimta nya
-__global__ void cudaSobel(const unsigned char *in, unsigned char *out, int w, int h, int mode, const int *thresholds, int sizeThresholds) {
+__global__ void sobel_kernel(const unsigned char *in, unsigned char *out, int w, int h, int mode, const int *thresholds, int sizeThresholds) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
 
     int Gx[3][3]={{-1,0,1},{-2,0,2},{-1,0,1}};
     int Gy[3][3]={{1,2,1},{0,0,0},{-1,-2,-1}};
-    
+
     if (x < 1 || y < 1 || x >= w-1 || y >= h-1) return; //cek apakah di ujung (kalau ujung gausah diproses)
-    
+
     int sx=0, sy=0;
     for(int ky=-1; ky<=1; ky++)
         for(int kx=-1; kx<=1; kx++){
@@ -50,13 +50,13 @@ __global__ void cudaSobel(const unsigned char *in, unsigned char *out, int w, in
           sx += px * Gx[ky+1][kx+1];
           sy += px * Gy[ky+1][kx+1];
         }
-    
+
     int g = sqrtf((float)(sx*sx + sy*sy));
 
-    if(mode == 0) { 
+    if(mode == 0) {
       out[y*w+x] = (g > 255) ? 255 : g;
     }
-    else if(mode == 1) { 
+    else if(mode == 1) {
       out[y*w+x] = (g > thresholds[0]) ? 0 : 255;
     }
     else {
@@ -68,6 +68,61 @@ __global__ void cudaSobel(const unsigned char *in, unsigned char *out, int w, in
    }
 }
 
+#define CHECK(call) { \
+    cudaError_t err = call; \
+    if (err != cudaSuccess) { \
+        std::cerr << "CUDA error: " << cudaGetErrorString(err) << " at " << __LINE__ << std::endl; \
+        exit(1); \
+    } \
+}
+
+std::pair<Image, float> sobel_cuda(const Image &in, int mode, const std::vector<int>& thresholds_vec) {
+    Image out = {in.w, in.h, std::vector<unsigned char>(in.w * in.h)};
+
+    unsigned char *d_in, *d_out;
+    int *d_thresholds = nullptr;
+    size_t image_size = in.w * in.h * sizeof(unsigned char);
+    size_t thresholds_size = thresholds_vec.size() * sizeof(int);
+
+    CHECK(cudaMalloc((void**)&d_in, image_size));
+    CHECK(cudaMalloc((void**)&d_out, image_size));
+    if (thresholds_size > 0) CHECK(cudaMalloc((void**)&d_thresholds, thresholds_size));
+
+    // Transfer data ke GPU (tidak dihitung dalam waktu proses GPU)
+    CHECK(cudaMemcpy(d_in, in.p.data(), image_size, cudaMemcpyHostToDevice));
+    if (thresholds_size > 0) CHECK(cudaMemcpy(d_thresholds, thresholds_vec.data(), thresholds_size, cudaMemcpyHostToDevice));
+
+    dim3 threadsPerBlock(16, 16);
+    dim3 numBlocks((in.w + threadsPerBlock.x - 1) / threadsPerBlock.x,
+                   (in.h + threadsPerBlock.y - 1) / threadsPerBlock.y);
+
+    // Stopwatch GPU (waktu kernel murni)
+    cudaEvent_t start, stop;
+    CHECK(cudaEventCreate(&start));
+    CHECK(cudaEventCreate(&stop));
+
+    CHECK(cudaEventRecord(start));
+    sobel_kernel<<<numBlocks, threadsPerBlock>>>(d_in, d_out, in.w, in.h, mode, d_thresholds, thresholds_vec.size());
+    CHECK(cudaEventRecord(stop));
+
+    CHECK(cudaGetLastError());
+    CHECK(cudaEventSynchronize(stop));
+
+    float kernel_ms = 0;
+    CHECK(cudaEventElapsedTime(&kernel_ms, start, stop));
+
+    CHECK(cudaEventDestroy(start));
+    CHECK(cudaEventDestroy(stop));
+
+    // Transfer hasil balik ke CPU
+    CHECK(cudaMemcpy(out.p.data(), d_out, image_size, cudaMemcpyDeviceToHost));
+
+    CHECK(cudaFree(d_in));
+    CHECK(cudaFree(d_out));
+    if (thresholds_size > 0) CHECK(cudaFree(d_thresholds));
+
+    return {out, kernel_ms};
+}
 
 int main(int argc,char*argv[]){
     if(argc<4){
@@ -83,10 +138,10 @@ int main(int argc,char*argv[]){
         std::cerr<<"Error: n must be greater than or equal to 0\n";
         return 1;
     }
-    
+
     int mode;
     std::vector<int> thresholds;
-    
+
     if (n == 0) {
         mode = 0; // gradient magnitude
     } else if (n == 1) {
@@ -103,43 +158,17 @@ int main(int argc,char*argv[]){
     auto t0 = std::chrono::high_resolution_clock::now();
     Image img=loadJPG(inputFile);
     auto t1 = std::chrono::high_resolution_clock::now();
-    
-    int size = img.w * img.h; // hasil: piksel
-    unsigned char *d_in = nullptr, *d_out = nullptr;;  // d untuk device: artinya ada di GPU
-    int *d_thresholds = nullptr;
 
-    // Allocate memory
-    cudaMalloc(&d_in, size*sizeof(unsigned char));
-    cudaMalloc(&d_out, size*sizeof(unsigned char));
-    // Transferring image
-    cudaMemcpy(d_in, img.p.data(), size*sizeof(unsigned char), cudaMemcpyHostToDevice);
+    auto result_pair = sobel_cuda(img, mode, thresholds);
+    Image res = result_pair.first;
+    float kernel_ms = result_pair.second;
 
-    if(!thresholds.empty()){
-      cudaMalloc(&d_thresholds, thresholds.size()*sizeof(int));
-      cudaMemcpy(d_thresholds, thresholds.data(),thresholds.size()*sizeof(int), cudaMemcpyHostToDevice);
-    }
-
-    dim3 threadsPerBlock(16, 16);
-    dim3 numBlocks((img.w + threadsPerBlock.x - 1) / threadsPerBlock.x, (img.h + threadsPerBlock.y-1) / threadsPerBlock.y);
-
-    cudaSobel<<<numBlocks, threadsPerBlock>>>(d_in, d_out, img.w, img.h, mode, d_thresholds, thresholds.size());
-    cudaDeviceSynchronize();
-
-    cudaError_t err = cudaGetLastError();
-    if (err != cudaSuccess) {
-        std::cerr << "CUDA kernel error: " << cudaGetErrorString(err) << "\n";
-        return 1;
-    }
-
-    Image out = img;
-    cudaMemcpy(out.p.data(), d_out, size*sizeof(unsigned char), cudaMemcpyDeviceToHost);
-    
     auto t2 = std::chrono::high_resolution_clock::now();
-    saveJPG(out,outputFile);
+    saveJPG(res,outputFile);
     auto t3 = std::chrono::high_resolution_clock::now();
 
     auto tInput  = std::chrono::duration_cast<std::chrono::milliseconds>(t1-t0).count();
-    auto tProc   = std::chrono::duration_cast<std::chrono::milliseconds>(t2-t1).count();
+    auto tProc_total   = std::chrono::duration_cast<std::chrono::milliseconds>(t2-t1).count();
     auto tOutput = std::chrono::duration_cast<std::chrono::milliseconds>(t3-t2).count();
 
     std::cout << "================ Sobel Edge Detection (Using CUDA) ================\n";
@@ -154,12 +183,10 @@ int main(int argc,char*argv[]){
     std::cout << "------------------------------------------------------\n";
     std::cout << "Timing (ms)\n";
     std::cout << "  Input      : " << tInput  << "\n";
-    std::cout << "  Processing : " << tProc   << "\n";
+    std::cout << "  Processing (Total Dengan Overhead): " << tProc_total   << "\n";
+    std::cout << "  Processing (Proses di Kernel)      : " << kernel_ms << "\n";
     std::cout << "  Output     : " << tOutput << "\n";
     std::cout << "======================================================\n";
 
-    cudaFree(d_in);
-    cudaFree(d_out);
-    if (d_thresholds) cudaFree(d_thresholds);
     return 0;
 }
