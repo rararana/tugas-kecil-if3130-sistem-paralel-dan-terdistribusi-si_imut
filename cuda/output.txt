@@ -5,8 +5,8 @@ Mode         : 2
 Threshold(s) : 63 127 191 
 ------------------------------------------------------
 Timing (ms)
-  Input      : 28
-  Processing (Total Dengan Overhead): 148
-  Processing (Proses di Kernel)      : 0.192192
-  Output     : 20
+  Input      : 20
+  Processing (Total Dengan Overhead): 114
+  Processing (Proses di Kernel)      : 0.190464
+  Output     : 12
 ======================================================
